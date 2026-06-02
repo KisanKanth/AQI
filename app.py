@@ -1,6 +1,7 @@
 import streamlit as st
 import pickle
 import pandas as pd
+import matplotlib.pyplot as plt
 
 # Load trained model
 with open("model.pkl", "rb") as file:
@@ -48,10 +49,10 @@ if st.button("Predict Air Quality"):
         columns=["Temperature", "Humidity", "WindSpeed"]
     )
 
-    # Predict
+    # Predict PM2.5
     prediction = model.predict(features)[0]
 
-    # Display PM2.5 Value
+    # Display Prediction
     st.success(
         f"Predicted PM2.5 Level: {prediction:.2f}"
     )
@@ -77,23 +78,85 @@ if st.button("Predict Air Quality"):
         category = "Very Unhealthy ☠️"
         st.error(f"AQI Category: {category}")
 
-    # AQI Meter
-    st.progress(min(int(prediction), 100))
+    # AQI Progress Meter
+    st.markdown("### AQI Meter")
 
-    # Additional Information
-    st.markdown("### Air Quality Interpretation")
+    progress_value = min(max(int(prediction), 0), 100)
+
+    st.progress(progress_value)
+
+    # Health Recommendation
+    st.markdown("### Health Recommendation")
 
     if prediction <= 50:
-        st.write("Air quality is satisfactory and poses little or no risk.")
+        st.write(
+            "Air quality is satisfactory and poses little or no health risk."
+        )
 
     elif prediction <= 100:
-        st.write("Air quality is acceptable. Some pollutants may affect sensitive individuals.")
+        st.write(
+            "Air quality is acceptable. Sensitive individuals should take precautions."
+        )
 
     elif prediction <= 150:
-        st.write("Sensitive groups may experience health effects.")
+        st.write(
+            "People with respiratory issues should limit prolonged outdoor exposure."
+        )
 
     elif prediction <= 200:
-        st.write("Everyone may begin to experience health effects.")
+        st.write(
+            "Everyone may begin to experience health effects. Reduce outdoor activities."
+        )
 
     else:
-        st.write("Health warnings of emergency conditions. Avoid outdoor activities.")
+        st.write(
+            "Health alert: serious health effects possible. Stay indoors if possible."
+        )
+
+    # AQI Visualization
+    st.markdown("### 📊 Air Quality Visualization")
+
+    aqi_levels = {
+        "Good": 50,
+        "Moderate": 100,
+        "USG": 150,
+        "Unhealthy": 200,
+        "Very Unhealthy": 300
+    }
+
+    fig, ax = plt.subplots(figsize=(8, 4))
+
+    ax.bar(
+        list(aqi_levels.keys()),
+        list(aqi_levels.values())
+    )
+
+    ax.axhline(
+        y=prediction,
+        linestyle="--",
+        linewidth=2,
+        label=f"Predicted PM2.5 = {prediction:.2f}"
+    )
+
+    ax.set_title("AQI Category Comparison")
+    ax.set_ylabel("PM2.5 Value")
+    ax.legend()
+
+    st.pyplot(fig)
+
+    # Summary
+    st.markdown("### Prediction Summary")
+
+    st.info(
+        f"""
+        Temperature: {temperature} °C
+        
+        Humidity: {humidity} %
+        
+        Wind Speed: {wind_speed} km/h
+        
+        Predicted PM2.5: {prediction:.2f}
+        
+        AQI Category: {category}
+        """
+    )
